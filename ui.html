@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Pocket Dev Suite</title>
+<style>
+:root{
+  --bg:#F4F3EE;--card:#FFFFFF;--ink:#111111;--muted:#5E5D58;
+  --line:#D8D5CC;--dot:#D0CCC2;--red:#D71921;--ok:#157A3D;--warn:#B86B00;
+  --chip:#EAE8E1;--mono:'JetBrains Mono','Fira Code',ui-monospace,monospace;
+}
+body.dark{
+  --bg:#0E0E0E;--card:#161616;--ink:#F2F1EC;--muted:#9A9890;
+  --line:#2B2B2B;--dot:#232323;--red:#E02830;--ok:#34C76A;--warn:#F0A32A;
+  --chip:#222222;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;color:var(--ink);font-family:system-ui,-apple-system,sans-serif;
+  background:var(--bg);
+  background-image:radial-gradient(var(--dot) 1px,transparent 1px);
+  background-size:16px 16px;padding-bottom:96px;transition:background .2s,color .2s;
+}
+.mono{font-family:var(--mono)}
+header{
+  position:sticky;top:0;z-index:20;background:var(--bg);
+  border-bottom:1px solid var(--line);padding:10px 12px;
+}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.brand{font-weight:800;letter-spacing:.04em;font-size:14px;display:flex;align-items:center;gap:6px}
+.dot-live{width:9px;height:9px;border-radius:50%;background:var(--red);display:inline-block}
+.dot-live.on{background:var(--ok);animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(1.25)}}
+.hdr-btns{display:flex;gap:6px}
+.pill-btn{
+  border:1px solid var(--line);background:var(--card);color:var(--ink);
+  border-radius:999px;padding:6px 11px;font-size:11px;font-weight:700;cursor:pointer;
+}
+.pill-btn.danger{border-color:var(--red);color:var(--red)}
+.dev-strip{font-size:11px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  flex:1;min-width:74px;text-align:center;padding:8px 10px;border-radius:8px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);
+  font-size:12px;font-weight:700;cursor:pointer;transition:.18s;
+}
+.tab.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{max-width:760px;margin:0 auto;padding:12px}
+.view{display:none;animation:enter .28s ease}
+.view.active{display:block}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:12px;margin-bottom:10px;animation:enter .28s ease;
+}
+.card h3{margin:0 0 8px;font-size:13px;letter-spacing:.03em;text-transform:uppercase}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=text],input[type=password],textarea,select{
+  width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);font-size:14px;outline:none;
+}
+input:focus,textarea:focus{border-color:var(--red)}
+.seg{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto}
+.seg button{
+  padding:7px 11px;border-radius:8px;border:1px solid var(--line);
+  background:var(--chip);color:var(--ink);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;
+}
+.seg button.active{background:var(--red);color:#fff;border-color:var(--red)}
+.app-row{
+  display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--line);
+  background:var(--card);cursor:pointer;
+}
+.app-row:first-child{border-radius:10px 10px 0 0}
+.app-row:last-child{border-bottom:none;border-radius:0 0 10px 10px}
+.app-row input[type=checkbox]{width:20px;height:20px;accent-color:var(--red);flex-shrink:0}
+.app-info{flex:1;min-width:0}
+.app-name{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-pkg{font-size:11px;color:var(--muted);font-family:var(--mono);word-break:break-all}
+.badge{
+  font-size:10px;font-weight:800;padding:3px 7px;border-radius:999px;
+  text-transform:uppercase;background:var(--chip);color:var(--ink);white-space:nowrap;
+}
+.badge.high,.badge.prot{background:var(--red);color:#fff}
+.badge.med{background:var(--warn);color:#fff}
+.badge.low,.badge.ok{background:var(--ok);color:#fff}
+.action-bar{
+  position:fixed;bottom:0;left:0;right:0;z-index:25;background:var(--ink);color:var(--bg);
+  padding:10px 14px;display:none;align-items:center;justify-content:space-between;gap:8px;
+}
+.action-bar.show{display:flex;animation:enter .2s ease}
+.btn{
+  border:none;border-radius:8px;padding:10px 14px;font-weight:800;font-size:13px;
+  cursor:pointer;background:var(--ink);color:var(--bg);
+}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:6px 10px;font-size:11px}
+.btn:disabled{opacity:.45}
+.prog-wrap{height:6px;background:var(--chip);border-radius:99px;overflow:hidden;margin:8px 0}
+.prog-fill{height:100%;background:var(--red);width:0%;transition:width .25s ease}
+.gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.gbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.gbox svg{width:76px;height:76px;transform:rotate(-90deg)}
+.gval{font-size:17px;font-weight:800;font-family:var(--mono);margin-top:-48px;margin-bottom:26px}
+.glbl{font-size:11px;color:var(--muted);font-weight:700}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.kv:last-child{border:none}
+.kv span:first-child{color:var(--muted)}
+.kv span:last-child{font-weight:700;text-align:right;font-family:var(--mono);word-break:break-word}
+.bar-bg{height:8px;background:var(--chip);border-radius:99px;overflow:hidden;margin-top:4px}
+.bar-fg{height:100%;background:var(--ink);transition:width .6s ease}
+.bar-fg.hot{background:var(--red)}
+.tw-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tw-btn{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px 12px;text-align:left;cursor:pointer;color:var(--ink);
+}
+.tw-btn b{display:block;font-size:14px;margin-bottom:4px}
+.tw-btn small{color:var(--muted);font-size:11px;line-height:1.35;display:block}
+.tw-btn.accent{border-color:var(--red)}
+.log-box{
+  background:var(--chip);border-radius:8px;padding:10px;font-family:var(--mono);
+  font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;
+}
+.perm-chip{
+  display:inline-flex;align-items:center;gap:5px;margin:4px 4px 0 0;padding:4px 8px;
+  border-radius:6px;background:var(--chip);border:1px solid var(--line);font-size:11px;font-weight:700;
+}
+.perm-chip button{border:none;background:var(--red);color:#fff;border-radius:4px;padding:2px 6px;font-size:10px;font-weight:800;cursor:pointer}
+.fab{
+  position:fixed;right:14px;bottom:70px;z-index:30;border:none;border-radius:999px;
+  background:var(--red);color:#fff;font-weight:900;font-size:13px;letter-spacing:.04em;
+  padding:13px 18px;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer;
+}
+.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:none;align-items:flex-end}
+.drawer-bg.open{display:flex}
+.drawer{
+  width:100%;max-width:760px;margin:0 auto;max-height:86vh;overflow:auto;
+  background:var(--bg);border-radius:16px 16px 0 0;border-top:2px solid var(--red);
+  padding:14px;animation:enter .22s ease;
+}
+.cmd-card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:6px}
+.spinner{
+  width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--red);
+  border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;margin-right:6px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;color:var(--muted);padding:26px 12px;font-size:13px}
+.app-item{background:var(--card);border-bottom:1px solid var(--line);padding:10px}
+.app-item:first-child{border-radius:10px 10px 0 0}
+.app-item:last-child{border-bottom:none;border-radius:0 0 10px 10px}
+.app-top{display:flex;align-items:center;gap:10px;cursor:pointer}
+.app-top input[type=checkbox]{width:20px;height:20px;accent-color:var(--red);flex-shrink:0}
+.app-desc{margin:6px 0 0 30px;font-size:11px;color:var(--muted);line-height:1.35}
+.app-desc summary{cursor:pointer;font-weight:700;color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top-row">
+    <div class="brand"><span id="liveDot" class="dot-live"></span>POCKET DEV // OFFLINE</div>
+    <div class="hdr-btns">
+      <button class="pill-btn" onclick="toggleTheme()">THEME</button>
+      <button class="pill-btn" onclick="refreshAll()">RETRY</button>
+      <button class="pill-btn danger" onclick="stopServer()">STOP</button>
+    </div>
+  </div>
+  <div class="dev-strip">
+    <span id="devText" class="mono">Checking OTG device...</span>
+    <span id="devMeta" class="mono"></span>
+  </div>
+  <div class="tabs">
+    <button class="tab" data-tab="apps" onclick="go('apps')">Apps</button>
+    <button class="tab" data-tab="doctor" onclick="go('doctor')">Doctor</button>
+    <button class="tab" data-tab="privacy" onclick="go('privacy')">Privacy</button>
+    <button class="tab" data-tab="tweaks" onclick="go('tweaks')">Tweaks</button>
+  </div>
+</header>
+
+<main>
+  <section id="v-apps" class="view">
+    <div class="seg">
+      <button class="active" data-sc="user" onclick="setScope('user')">User Apps</button>
+      <button data-sc="system" onclick="setScope('system')">System</button>
+      <button data-sc="disabled" onclick="setScope('disabled')">Disabled</button>
+      <button data-sc="history" onclick="setScope('history')">Undo History</button>
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <input id="appSearch" type="text" placeholder="Search app or package name..." oninput="renderApps()" style="flex:1">
+      <button class="btn ghost sm" onclick="selectVisible()">Select All</button>
+      <button class="btn ghost sm" onclick="clearSel()">Clear</button>
+    </div>
+    <div id="queueBox" class="card" style="display:none">
+      <b id="queueTitle" class="mono" style="font-size:12px">Running...</b>
+      <div class="prog-wrap"><div id="queueBar" class="prog-fill"></div></div>
+      <div id="queueLog" class="log-box"></div>
+    </div>
+    <div id="uadBar" class="mono" style="font-size:11px;color:var(--muted);margin-bottom:6px"></div>
+    <div id="riskRow" class="seg" style="margin-bottom:6px">
+      <button class="active" data-rk="all" onclick="setRisk('all')">All</button>
+      <button data-rk="Recommended" onclick="setRisk('Recommended')">Safe/Rec</button>
+      <button data-rk="Advanced" onclick="setRisk('Advanced')">Advanced</button>
+      <button data-rk="Expert" onclick="setRisk('Expert')">Expert</button>
+      <button data-rk="Unsafe" onclick="setRisk('Unsafe')">Unsafe</button>
+    </div>
+    <div id="appNote" style="font-size:11px;color:var(--muted);margin-bottom:6px">
+      Tip: Play Store wali third-party apps ko band rakhna ho toh <b>Disable</b> use karein (Uninstall karne par dobara download karni padti hain).
+    </div>
+    <div id="appList"></div>
+  </section>
+
+  <section id="v-doctor" class="view">
+    <div id="docBody"><div class="empty"><span class="spinner"></span>Scanning device...</div></div>
+  </section>
+
+  <section id="v-privacy" class="view">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <b style="font-size:13px">3rd-Party &amp; Sideloaded Permission Scan</b>
+      <button class="btn sm" onclick="loadPrivacy()">Rescan</button>
+    </div>
+    <div id="privBody"><div class="empty"><span class="spinner"></span>Scanning permissions...</div></div>
+  </section>
+
+  <section id="v-tweaks" class="view">
+    <div id="twStats" class="card"><b>RAM &amp; Storage</b><div id="twMem" class="mono" style="margin-top:6px;font-size:12px">Loading...</div></div>
+    <div class="tw-grid">
+      <button class="tw-btn accent" onclick="runTweak('fast')"><b>Hang-Free Pack</b><small>0.5x animations, cached freezer ON, trim cache &amp; clear RAM.</small></button>
+      <button class="tw-btn" onclick="runTweak('ultra')"><b>Ultra Fast (0.0x)</b><small>Animations OFF + cache trim for older/slow phones.</small></button>
+      <button class="tw-btn" onclick="runTweak('art')"><b>Deep ART Compile</b><small>bg-dexopt-job (takes 2–10 min, keep cable plugged).</small></button>
+      <button class="tw-btn" onclick="runTweak('reset')"><b>Stock Reset</b><small>Animations back to 1.0x &amp; default freezer.</small></button>
+    </div>
+    <div id="twLogCard" class="card" style="display:none;margin-top:10px"><h3>Result</h3><div id="twLog" class="log-box"></div></div>
+  </section>
+</main>
+
+<div id="actionBar" class="action-bar">
+  <span id="selCount" class="mono" style="font-size:12px;font-weight:800">0 selected</span>
+  <div class="row" style="gap:6px">
+    <button class="btn ghost sm" onclick="runBatch('disable')">Disable</button>
+    <button class="btn red sm" onclick="runBatch('uninstall')">Uninstall</button>
+  </div>
+</div>
+
+<button class="fab" onclick="openAI()">AI</button>
+
+<div id="aiModal" class="drawer-bg" onclick="if(event.target===this)closeAI()">
+  <div class="drawer">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <b style="font-size:15px">AI Command Agent <span style="color:var(--red)">// AUTO-CONTEXT</span></b>
+      <div class="hdr-btns">
+        <button class="pill-btn" onclick="refreshAICtx()">RESCAN</button>
+        <button class="pill-btn" onclick="closeAI()">CLOSE</button>
+      </div>
+    </div>
+    <div id="aiCtxBox" class="card mono" style="font-size:11px;padding:8px 10px;line-height:1.45">Auto-scanning attached phone &amp; local APKs...</div>
+    <details class="card" style="padding:8px 10px">
+      <summary style="cursor:pointer;font-size:12px;font-weight:700">API Setup (Gemini / Groq) <span id="aiKeyState" class="badge">Not Set</span></summary>
+      <div style="margin-top:8px;display:grid;gap:6px">
+        <label style="font-size:11px;font-weight:700">Primary Provider</label>
+        <select id="aiProvider">
+          <option value="gemini">Google Gemini (Recommended - Accuracy &amp; 1M Context)</option>
+          <option value="groq">Groq (Ultra-Fast Backup)</option>
+        </select>
+        <input id="gemKey" type="password" placeholder="Gemini API Key (AI Studio se)">
+        <select id="gemModel">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast default)</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash (High accuracy)</option>
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen (Free Gemini 4)</option>
+        </select>
+        <input id="groqKey" type="password" placeholder="Groq API Key optional backup (gsk_...)">
+        <select id="groqModel">
+          <option value="openai/gpt-oss-20b">openai/gpt-oss-20b (Fastest ~1000 t/s)</option>
+          <option value="openai/gpt-oss-120b">openai/gpt-oss-120b (Smarter ~500 t/s)</option>
+          <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b (Preview)</option>
+        </select>
+        <label style="font-size:11px;display:flex;align-items:center;gap:6px"><input id="aiFallback" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--red)"> Auto-fallback to backup key on error/429</label>
+        <button class="btn sm" onclick="saveAICfg()">Save Keys Locally</button>
+      </div>
+    </details>
+    <div class="row" style="gap:6px;margin-bottom:8px">
+      <button class="btn ghost sm" data-q="Connected phone par MiCTS aur VISTrigger compatible hain kya? Check karke step batao." onclick="askQuick(this.dataset.q)">Check CtS Compat</button>
+      <button class="btn ghost sm" data-q="Is phone ke RAM aur battery ke hisaab se best safe optimization suggest karo." onclick="askQuick(this.dataset.q)">Speed Advice</button>
+      <button class="btn ghost sm" data-q="Google assistant aur TTS status verify karke kamiyan batao." onclick="askQuick(this.dataset.q)">Audit Setup</button>
+    </div>
+    <div class="row" style="margin-bottom:8px;flex-wrap:nowrap">
+      <input id="aiPrompt" type="text" placeholder="e.g. MiCTS compatible hai kya? Check karke setup do">
+      <button class="btn red" id="aiSendBtn" onclick="sendAI()">Ask</button>
+    </div>
+    <div id="aiOut" class="card" style="min-height:90px"><div class="empty" style="padding:12px">AI open hote hi phone ki jaankari auto-scan ho jaati hai. Ab seedha sawaal poochhein.</div></div>
+  </div>
+</div>
+
+<script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+let curTab='apps', curScope='user', curRisk='all', appsData=[], selected=new Set();
+
+if(localStorage.getItem('pds_theme')==='dark') document.body.classList.add('dark');
+function toggleTheme(){
+  document.body.classList.toggle('dark');
+  localStorage.setItem('pds_theme',document.body.classList.contains('dark')?'dark':'light');
+}
+async function api(url,opt){
+  const r=await fetch(url,opt);
+  const txt=await r.text();
+  let data=null;
+  try{data=txt?JSON.parse(txt):{};}catch(e){throw new Error('HTTP '+r.status+': invalid response');}
+  if(!r.ok && (!data || typeof data.ok==='undefined')) throw new Error((data&&(data.error||data.msg))||('HTTP '+r.status));
+  return data;
+}
+function setDevBadge(d){
+  const dot=document.getElementById('liveDot'), t=document.getElementById('devText'), m=document.getElementById('devMeta');
+  if(!d){return;}
+  if(d.status==='connected'){
+    dot.classList.add('on');
+    t.textContent=`${d.brand} ${d.model}`.trim();
+    m.textContent=`Android ${d.android}`;
+  }else if(d.status==='unauthorized'){
+    dot.classList.remove('on');
+    t.textContent='Allow USB debugging popup on target phone!';
+    m.textContent='UNAUTH';
+  }else{
+    dot.classList.remove('on');
+    t.textContent='No OTG phone connected';
+    m.textContent='OFFLINE';
+  }
+}
+function offlineMsg(el,d){
+  el.innerHTML=`<div class="card empty"><b>${d?.status==='unauthorized'?'Target phone par Allow USB debugging dabao':'OTG cable se phone connect nahi mila'}</b><br><br><button class="btn red sm" onclick="refreshAll()">Retry Connect</button></div>`;
+}
+
+function go(tab,push=true){
+  if(tab==='ai'){openAI();tab=curTab;}
+  curTab=tab;
+  if(push) history.pushState({},'','/'+tab);
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+tab));
+  updateBar();
+  if(tab==='apps') loadApps();
+  if(tab==='doctor') loadDoctor();
+  if(tab==='privacy') loadPrivacy();
+  if(tab==='tweaks') loadTweaks();
+}
+function refreshAll(){go(curTab,false);}
+
+function setScope(sc){
+  curScope=sc; curRisk='all'; selected.clear(); updateBar();
+  document.querySelectorAll('.seg button[data-sc]').forEach(b=>b.classList.toggle('active',b.dataset.sc===sc));
+  document.querySelectorAll('#riskRow button').forEach(b=>b.classList.toggle('active',b.dataset.rk==='all'));
+  document.getElementById('riskRow').style.display=sc==='history'?'none':'flex';
+  document.getElementById('appNote').style.display=sc==='user'?'block':'none';
+  loadApps();
+}
+function setRisk(rk){
+  curRisk=rk;
+  document.querySelectorAll('#riskRow button').forEach(b=>b.classList.toggle('active',b.dataset.rk===rk));
+  renderApps();
+}
+function updateUadBar(u){
+  const el=document.getElementById('uadBar');
+  if(!el) return;
+  el.textContent=(u&&u.loaded)
+    ?`UAD-ng DB: ${u.count} apps (${u.updated||'offline'}) · Unsafe locked`
+    :'UAD-ng DB missing (run Block 1 to enable safety badges)';
+}
+function riskBadge(a){
+  if(a.protected) return `<span class="badge prot">${a.lock_reason==='unsafe'?'UNSAFE':'LOCKED'}</span>`;
+  if(a.removal==='Recommended') return '<span class="badge ok">REC</span>';
+  if(a.removal==='Advanced') return '<span class="badge med">ADV</span>';
+  if(a.removal==='Expert') return '<span class="badge med">EXPERT</span>';
+  if(a.removal==='Unsafe') return '<span class="badge high">UNSAFE</span>';
+  return '';
+}
+async function loadApps(){
+  const list=document.getElementById('appList');
+  list.innerHTML='<div class="empty"><span class="spinner"></span>Scanning apps...</div>';
+  try{
+    const d=await api('/api/apps?scope='+curScope);
+    setDevBadge(d.device);
+    if(!d.ok && curScope!=='history'){return offlineMsg(list,d.device);}
+    updateUadBar(d.uad);
+    appsData=d.apps||[];
+    renderApps();
+  }catch(e){
+    list.innerHTML=`<div class="card empty" style="color:var(--red)"><b>Error:</b> ${esc(e.message||e)}<br><br><button class="btn red sm" onclick="loadApps()">Retry</button></div>`;
+  }
+}
+function renderApps(){
+  const q=document.getElementById('appSearch').value.toLowerCase().trim();
+  const box=document.getElementById('appList');
+  const rows=appsData.filter(a=>{
+    if(curScope!=='history' && curRisk!=='all' && (a.removal||'Unknown')!==curRisk) return false;
+    return !q || (a.name||'').toLowerCase().includes(q) || a.pkg.toLowerCase().includes(q) || (a.desc||'').toLowerCase().includes(q);
+  });
+  if(!rows.length){box.innerHTML='<div class="empty">Koi app nahi mili.</div>';return;}
+  if(curScope==='history'){
+    box.innerHTML=rows.map(a=>`<div class="app-row">
+      <div class="app-info"><div class="app-name">${esc(a.name)}</div><div class="app-pkg">${esc(a.pkg)} · ${esc(a.action)}${a.model?' · '+esc(a.model):''} (${esc(a.ts||'')})</div></div>
+      <button class="btn sm" onclick="restoreOne('${esc(a.pkg)}','${a.action==='disable'?'enable':'restore'}')">${a.action==='disable'?'Enable':'Restore'}</button>
+    </div>`).join('');
+    return;
+  }
+  box.innerHTML=rows.map((a,i)=>{
+    const chk=selected.has(a.pkg)?'checked':'';
+    const dis=a.protected?'disabled':'';
+    const nb=(a.needed_by&&a.needed_by.length)?`<br><b>Needed by:</b> ${esc(a.needed_by.join(', '))}`:'';
+    const det=a.desc?`<details class="app-desc"><summary>Details${a.uad_list?' ('+esc(a.uad_list)+')':''}</summary>${esc(a.desc)}${nb}</details>`:'';
+    return `<div class="app-item">
+      <label class="app-top">
+        <input type="checkbox" ${chk} ${dis} onchange="togPkg('${esc(a.pkg)}',this.checked)">
+        <div class="app-info">
+          <div class="app-name"><span class="mono" style="color:var(--muted);font-size:12px">${i+1}.</span> ${esc(a.name)}</div>
+          <div class="app-pkg">${esc(a.pkg)}</div>
+        </div>
+        ${riskBadge(a)}
+      </label>${det}
+    </div>`;
+  }).join('');
+}
+function togPkg(p,on){on?selected.add(p):selected.delete(p);updateBar();}
+function selectVisible(){
+  if(curScope==='system' && curRisk==='all'){
+    if(!confirm('System tab par safety ke liye Select All sirf UAD-ng Recommended (REC) apps ko tick karega. Continue?')) return;
+  } else if(curScope==='system' && curRisk!=='Recommended'){
+    if(!confirm(`WARNING: System tab mein '${curRisk}' apps select ho rahi hain — features toot sakte hain. Continue?`)) return;
+  }
+  const q=document.getElementById('appSearch').value.toLowerCase().trim();
+  appsData.forEach(a=>{
+    if(a.protected) return;
+    if(curScope==='system' && curRisk==='all' && a.removal!=='Recommended') return;
+    if(curRisk!=='all' && (a.removal||'Unknown')!==curRisk) return;
+    if(!q || (a.name||'').toLowerCase().includes(q) || a.pkg.toLowerCase().includes(q) || (a.desc||'').toLowerCase().includes(q)) selected.add(a.pkg);
+  });
+  renderApps();updateBar();
+}
+function clearSel(){selected.clear();renderApps();updateBar();}
+function updateBar(){
+  const bar=document.getElementById('actionBar');
+  const show=curTab==='apps' && curScope!=='history' && selected.size>0;
+  bar.classList.toggle('show',show);
+  document.getElementById('selCount').textContent=`${selected.size} selected`;
+}
+async function runBatch(action){
+  const list=[...selected];
+  if(!list.length) return;
+  if(!confirm(`${list.length} app(s) ko ${action.toUpperCase()} karna hai? Baaki sab untouched rahengi.`)) return;
+  const qb=document.getElementById('queueBox'), qt=document.getElementById('queueTitle'), bar=document.getElementById('queueBar'), log=document.getElementById('queueLog');
+  qb.style.display='block'; log.textContent=''; bar.style.width='0%';
+  try{
+    for(let i=0;i<list.length;i++){
+      const pkg=list[i];
+      qt.textContent=`[${i+1}/${list.length}] ${action}: ${pkg}`;
+      const r=await api('/api/app-action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pkg,action})});
+      log.textContent+=`${r.ok?'[OK]':'[FAIL]'} ${pkg} -> ${r.msg}\n`;
+      log.scrollTop=log.scrollHeight;
+      bar.style.width=Math.round(((i+1)/list.length)*100)+'%';
+    }
+    qt.textContent=`Done (${list.length} processed)`;
+  }catch(e){
+    qt.textContent='Stopped with error';
+    log.textContent+=`[ERR] ${e.message||e}\n`;
+  }
+  selected.clear();updateBar();loadApps();
+}
+async function restoreOne(pkg,action){
+  const r=await api('/api/app-action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pkg,action})});
+  alert(`${pkg}: ${r.msg}`);
+  loadApps();
+}
+
+function gauge(pct,label,sub,color){
+  const c=2*Math.PI*31, off=c-(c*Math.min(100,Math.max(0,pct))/100);
+  return `<div class="gbox">
+    <svg viewBox="0 0 76 76">
+      <circle cx="38" cy="38" r="31" fill="none" stroke="var(--chip)" stroke-width="7"/>
+      <circle cx="38" cy="38" r="31" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round"
+        stroke-dasharray="${c}" stroke-dashoffset="${off}" style="transition:stroke-dashoffset .8s ease"/>
+    </svg>
+    <div class="gval">${pct}%</div>
+    <div class="glbl">${label}<br><span class="mono">${sub}</span></div>
+  </div>`;
+}
+async function loadDoctor(){
+  const box=document.getElementById('docBody');
+  box.innerHTML='<div class="empty"><span class="spinner"></span>Reading hardware sensors...</div>';
+  try{
+    const d=await api('/api/doctor');
+    setDevBadge(d.device);
+    if(!d.ok){return offlineMsg(box,d.device);}
+  const r=d.report, dv=r.device, b=r.battery, m=r.memory;
+  const tempPct=b.temp_c?Math.min(100,Math.round((b.temp_c/55)*100)):0;
+  box.innerHTML=`
+    <div class="gauges">
+      ${gauge(b.level,'BATTERY',b.status,b.level<20?'var(--red)':'var(--ok)')}
+      ${gauge(m.ram_used_pct,'RAM USED',`${m.ram_free_mb}MB free`,m.ram_used_pct>85?'var(--red)':'var(--ink)')}
+      ${gauge(m.stg_used_pct,'STORAGE',`${m.stg_free_gb}GB free`,m.stg_used_pct>85?'var(--red)':'var(--ink)')}
+    </div>
+    <div class="card">
+      <h3>Battery &amp; Thermals</h3>
+      <div class="kv"><span>Health</span><span>${esc(b.health)}</span></div>
+      <div class="kv"><span>Temperature</span><span>${b.temp_c??'N/A'} °C</span></div>
+      <div class="bar-bg"><div class="bar-fg ${b.temp_c>=40?'hot':''}" style="width:${tempPct}%"></div></div>
+      <div class="kv" style="margin-top:6px"><span>Voltage / Tech</span><span>${b.voltage_v??'N/A'} V · ${esc(b.tech)}</span></div>
+      <div class="kv"><span>Cycle Count</span><span>${esc(b.cycles)}</span></div>
+    </div>
+    <div class="card">
+      <h3>Identity &amp; Age Check</h3>
+      <div class="kv"><span>Model</span><span>${esc(dv.brand)} ${esc(dv.model)} (${esc(dv.codename)})</span></div>
+      <div class="kv"><span>Chipset</span><span>${esc(dv.chipset)}</span></div>
+      <div class="kv"><span>Android / SDK</span><span>Android ${esc(dv.android)} (API ${esc(dv.sdk)})</span></div>
+      <div class="kv"><span>Security Patch</span><span>${esc(dv.security_patch)}</span></div>
+      <div class="kv"><span>Firmware Build Date</span><span>${esc(dv.build_date)}</span></div>
+      ${dv.oem_date?`<div class="kv"><span>OEM / Mfg Date</span><span>${esc(dv.oem_date)}</span></div>`:''}
+      <div class="kv"><span>Bootloader</span><span style="color:${dv.bootloader==='Unlocked'?'var(--red)':'var(--ok)'}">${esc(dv.bootloader)}</span></div>
+      <div class="kv"><span>Verified Boot</span><span>${esc(dv.verified_boot)}</span></div>
+      <div class="kv"><span>Uptime</span><span>${esc(dv.uptime)}</span></div>
+    </div>
+    <div class="card">
+      <h3>Top RAM Apps</h3>
+      ${r.top_apps.length?r.top_apps.map(a=>`<div class="kv"><span>${esc(a.name)}</span><span>${a.mb} MB</span></div>`).join(''):'<div class="empty">Data unavailable</div>'}
+    </div>`;
+  }catch(e){
+    box.innerHTML=`<div class="card empty" style="color:var(--red)"><b>Error:</b> ${esc(e.message||e)}<br><br><button class="btn red sm" onclick="loadDoctor()">Retry</button></div>`;
+  }
+}
+
+async function loadPrivacy(){
+  const box=document.getElementById('privBody');
+  box.innerHTML='<div class="empty"><span class="spinner"></span>Scanning 3rd-party permissions (5–15 sec)...</div>';
+  try{
+    const d=await api('/api/privacy');
+  setDevBadge(d.device);
+  if(!d.ok){return offlineMsg(box,d.device);}
+  const items=d.items||[];
+  if(!items.length){box.innerHTML='<div class="card empty">Koi risky 3rd-party permission nahi mili.</div>';return;}
+  box.innerHTML=items.map(it=>`<div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div style="min-width:0;flex:1">
+        <b>${esc(it.name)}</b>
+        <div class="app-pkg">${esc(it.pkg)} · source: ${esc(it.installer)}</div>
+      </div>
+      <span class="badge ${it.risk.toLowerCase()}">${it.risk}</span>
+    </div>
+    <div style="margin-top:6px">
+      ${it.perms.length?it.perms.map(p=>`<span class="perm-chip">${esc(p)} <button onclick="revokePerm('${esc(it.pkg)}','${esc(p)}')">REVOKE</button></span>`).join(''):'<span style="font-size:11px;color:var(--muted)">Sideloaded app (no sensitive perm granted)</span>'}
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn ghost sm" onclick="quickAppAct('${esc(it.pkg)}','disable')">Disable</button>
+      <button class="btn red sm" onclick="quickAppAct('${esc(it.pkg)}','uninstall')">Uninstall</button>
+    </div>
+  </div>`).join('');
+  }catch(e){
+    box.innerHTML=`<div class="card empty" style="color:var(--red)"><b>Error:</b> ${esc(e.message||e)}<br><br><button class="btn red sm" onclick="loadPrivacy()">Retry</button></div>`;
+  }
+}
+async function revokePerm(pkg,perm){
+  const r=await api('/api/privacy-revoke',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pkg,perm})});
+  alert(r.ok?`Revoked ${perm} from ${pkg}`:`Failed: ${r.msg}`);
+  loadPrivacy();
+}
+async function quickAppAct(pkg,action){
+  if(!confirm(`${pkg} ko ${action} karein?`)) return;
+  const r=await api('/api/app-action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pkg,action})});
+  alert(r.msg);
+  loadPrivacy();
+}
+
+async function loadTweaks(){
+  try{
+    const d=await api('/api/tweaks/status');
+    setDevBadge(d.device);
+    document.getElementById('twMem').textContent=d.ok
+      ?`Free RAM: ${d.memory.ram_free_mb} MB / ${d.memory.ram_total_mb} MB (${d.memory.ram_used_pct}% used)\nFree Storage: ${d.memory.stg_free_gb} GB / ${d.memory.stg_total_gb} GB`
+      :'Connect OTG phone first.';
+  }catch(e){
+    document.getElementById('twMem').textContent='Error: '+(e.message||e);
+  }
+}
+async function runTweak(mode){
+  const card=document.getElementById('twLogCard'), log=document.getElementById('twLog');
+  card.style.display='block'; log.textContent=mode==='art'?'Running ART optimization (2–10 min)...':'Applying tweaks...';
+  try{
+    const r=await api('/api/tweaks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode})});
+    if(!r.ok){log.textContent=r.msg||'Failed';return;}
+    log.textContent=r.log.join('\n')+`\n\nFree RAM: ${r.before.ram_free_mb} MB -> ${r.after.ram_free_mb} MB`;
+    loadTweaks();
+  }catch(e){
+    log.textContent='Error: '+(e.message||e);
+  }
+}
+
+let aiCtx = null;
+async function refreshAICtx(){
+  const box=document.getElementById('aiCtxBox');
+  box.innerHTML='<span class="spinner"></span>2-sec auto-scan (phone + local APKs)...';
+  try{
+    aiCtx=await api('/api/ai/context');
+    const t=aiCtx.target||{}, h=aiCtx.host?.local_apks||{};
+    const apks=[h.micts?'MiCTS('+h.micts.mb+'MB)':'MiCTS:MISS', h.vistrigger?'VIS('+h.vistrigger.mb+'MB)':'VIS:MISS'].join(' · ');
+    if(t.status==='connected'){
+      box.innerHTML=`<b>TARGET:</b> ${esc(t.brand)} ${esc(t.model)} · Android ${esc(t.android)} (SDK ${esc(t.sdk)}) · ${esc(t.rom)}<br>`
+        +`<b>SPECS:</b> RAM free ${esc(t.free_ram_mb)}MB · Bat ${esc(t.battery_pct)}% (${esc(t.battery_temp_c)}C) · Boot: ${esc(t.bootloader)}<br>`
+        +`<b>CtS READY:</b> ${aiCtx.cts.ready?'YES':'PENDING'} · Google: ${esc(t.google_app_version)} · TTS: ${t.google_tts_installed?'OK':'NO'}<br>`
+        +`<b>LOCAL APKs:</b> ${esc(apks)} · <i>(${aiCtx.probe_ms}ms)</i>`;
+    }else{
+      box.innerHTML=`<b>TARGET:</b> ${esc(t.status)} (OTG lagakar RESCAN dabayein)<br><b>LOCAL APKs:</b> ${esc(apks)} · <i>(${aiCtx.probe_ms}ms)</i>`;
+    }
+  }catch(e){
+    box.textContent='Context scan failed: '+e;
+  }
+}
+async function openAI(){
+  document.getElementById('aiModal').classList.add('open');
+  const c=await api('/api/ai/config');
+  document.getElementById('aiProvider').value=c.provider||'gemini';
+  document.getElementById('gemModel').value=c.gemini_model||'gemini-3.5-flash-lite';
+  document.getElementById('groqModel').value=c.groq_model||'openai/gpt-oss-20b';
+  document.getElementById('aiFallback').checked=c.auto_fallback!==false;
+  const st=[];
+  if(c.has_gemini) st.push('Gemini OK');
+  if(c.has_groq) st.push('Groq OK');
+  document.getElementById('aiKeyState').textContent=st.length?st.join(' + '):'Not Set';
+  refreshAICtx();
+}
+function closeAI(){document.getElementById('aiModal').classList.remove('open');}
+async function saveAICfg(){
+  try{
+    const c=await api('/api/ai/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      provider:document.getElementById('aiProvider').value,
+      auto_fallback:document.getElementById('aiFallback').checked,
+      gemini_key:document.getElementById('gemKey').value.trim(),
+      gemini_model:document.getElementById('gemModel').value,
+      groq_key:document.getElementById('groqKey').value.trim(),
+      groq_model:document.getElementById('groqModel').value,
+    })});
+    document.getElementById('gemKey').value='';
+    document.getElementById('groqKey').value='';
+    const st=[];
+    if(c.has_gemini) st.push('Gemini OK');
+    if(c.has_groq) st.push('Groq OK');
+    document.getElementById('aiKeyState').textContent=(st.length?st.join(' + '):'Not Set')+' · Saved!';
+  }catch(e){
+    alert('Save failed: '+(e.message||e));
+  }
+}
+function askQuick(q){
+  document.getElementById('aiPrompt').value=q;
+  sendAI();
+}
+async function sendAI(){
+  const p=document.getElementById('aiPrompt').value.trim();
+  if(!p) return;
+  const out=document.getElementById('aiOut'), btn=document.getElementById('aiSendBtn');
+  btn.disabled=true; out.innerHTML='<span class="spinner"></span>Analyzing phone context...';
+  let r;
+  try{
+    r=await api('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p,ctx:aiCtx})});
+  }catch(e){
+    out.innerHTML=`<div style="color:var(--red);font-size:13px">Error: ${esc(e.message||e)}</div>`;
+    return;
+  }finally{
+    btn.disabled=false;
+  }
+  if(!r.ok){out.innerHTML=`<div style="color:var(--red);font-size:13px">${esc(r.error)}</div>`;return;}
+  if(r.ctx_refreshed) refreshAICtx();
+  const meta=`<div style="font-size:10px;color:var(--muted);margin-bottom:5px" class="mono">${esc(r.provider)} · ${esc(r.model)}${r.fallback_used?' (FALLBACK)':''}</div>`;
+  const lacts=(r.local_actions||[]).map((a,i)=>`<div class="cmd-card">
+    <button class="btn sm red" data-aid="${esc(a.id)}" data-idx="${i}" onclick="runLocalAct(this)">${esc(a.label)}</button>
+    <pre id="ailoc-${i}" class="log-box" style="display:none;margin-top:6px"></pre>
+  </div>`).join('');
+  const cmds=(r.commands||[]).map((c,i)=>`<div class="cmd-card">
+    <div class="row" style="justify-content:space-between">
+      <span class="mono" style="font-size:11px;word-break:break-all;flex:1">${esc(c.cmd)}</span>
+      <span class="badge ${c.safe?'ok':'high'}">${c.safe?'SAFE':'BLOCKED'}</span>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin:4px 0">${esc(c.reason||c.why)}</div>
+    ${c.safe?`<button class="btn sm" data-cmd="${esc(c.cmd)}" data-idx="${i}" onclick="runAICmd(this)">Run on Phone</button><pre id="aicmd-${i}" class="log-box" style="display:none;margin-top:6px"></pre>`:''}
+  </div>`).join('');
+  const sugs=(r.suggestions||[]).length?`<div class="row" style="gap:5px;margin-top:8px">${r.suggestions.map(q=>`<button class="btn ghost sm" data-q="${esc(q)}" onclick="askQuick(this.dataset.q)">${esc(q)}</button>`).join('')}</div>`:'';
+  out.innerHTML=`${meta}<div style="font-size:13px;line-height:1.45;margin-bottom:6px">${esc(r.reply)}</div>${lacts}${cmds}${sugs}`;
+}
+async function runLocalAct(btn){
+  const aid=btn.dataset.aid, pre=document.getElementById('ailoc-'+btn.dataset.idx);
+  pre.style.display='block'; pre.textContent='Running '+aid+'...';
+  try{
+    const r=await api('/api/ai/local-action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:aid})});
+    pre.textContent=r.output;
+  }catch(e){
+    pre.textContent='Error: '+(e.message||e);
+  }
+  refreshAICtx();
+}
+async function runAICmd(btn){
+  const cmd=btn.dataset.cmd, pre=document.getElementById('aicmd-'+btn.dataset.idx);
+  pre.style.display='block'; pre.textContent='Running...';
+  try{
+    const r=await api('/api/ai/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd})});
+    pre.textContent=r.output;
+  }catch(e){
+    pre.textContent='Error: '+(e.message||e);
+  }
+}
+async function stopServer(){
+  if(!confirm('Local offline server band karke RAM free karein?')) return;
+  await fetch('/api/stop',{method:'POST'}).catch(()=>{});
+  document.body.innerHTML='<div style="padding:40px 20px;text-align:center;font-family:monospace"><h2>SERVER STOPPED</h2><p>RAM free ho gayi. Dobara kholne ke liye Termux:Widget button tap karein.</p></div>';
+}
+
+window.addEventListener('popstate',()=>initRoute());
+function initRoute(){
+  const p=location.pathname.replace('/','');
+  if(p==='ai'){go('apps',false);openAI();}
+  else if(['apps','doctor','privacy','tweaks'].includes(p)) go(p,false);
+  else go('apps',false);
+}
+initRoute();
+</script>
+</body>
+</html>

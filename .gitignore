@@ -1,0 +1,13 @@
+ai_config.json
+ui_history.json
+restore_history.txt
+server.log
+uad_lists.json
+uad_lists.tmp
+*.apk
+*.bak
+__pycache__/
+backups-*/
+old-cli/
+.env
+id_ed25519*
